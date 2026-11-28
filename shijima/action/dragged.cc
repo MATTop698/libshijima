@@ -23,6 +23,7 @@ namespace action {
 
 void dragged::init(mascot::tick &ctx) {
     animation::init(ctx);
+    started_as_drag = mascot->dragging;
     auto offset_x = vars.get_num("OffsetX", 0);
     foot_dx = 0;
     foot_x = mascot->get_cursor().x + offset_x;
@@ -35,8 +36,10 @@ bool dragged::requests_interpolation() {
 }
 
 bool dragged::handle_dragging() {
-    if (!mascot->dragging) {
-        // Stopped dragging
+    // A manually dragged mascot transitions to Thrown when the user releases
+    // the mouse. Autonomous cursor-grabbing actions (such as GrabMouse) must
+    // keep running even though mascot->dragging is false.
+    if (started_as_drag && !mascot->dragging) {
         mascot->queued_behavior = "Thrown";
         mascot->was_on_ie = false;
         return false;
@@ -62,7 +65,9 @@ bool dragged::subtick(int idx) {
     if (!animation::subtick(idx)) {
         return false;
     }
-    if (mascot->dragging) {
+    if (mascot->dragging || !started_as_drag) {
+        // Both user-driven dragging and autonomous GrabMouse-style actions
+        // attach the mascot to the current cursor position.
         mascot->anchor.x = cursor.x + offset_x;
         mascot->anchor.y = cursor.y + offset_y;
     }

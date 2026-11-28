@@ -30,6 +30,9 @@ protected:
     double foot_x;
     double foot_dx;
     int time_to_resist;
+    // Distinguish a user dragging the mascot from an autonomous action
+    // that intentionally grabs/follows the cursor (e.g. Shimeji-ee GrabMouse).
+    bool started_as_drag = false;
     virtual bool handle_dragging() override;
 public:
     virtual bool requests_interpolation() override;

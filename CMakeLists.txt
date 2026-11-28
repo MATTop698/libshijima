@@ -47,6 +47,9 @@ add_library(
     shijima/action/stay.cc
     shijima/action/transform.cc
     shijima/action/turn.cc
+    shijima/action/throwie.cc
+    shijima/action/fallwithie.cc
+    shijima/action/walkwithie.cc
     shijima/behavior/base.cc
     shijima/behavior/list.cc
     shijima/behavior/manager.cc

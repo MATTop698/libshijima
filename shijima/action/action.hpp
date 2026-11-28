@@ -39,3 +39,6 @@
 #include "transform.hpp"
 #include "movewithturn.hpp"
 #include "turn.hpp"
+#include "throwie.hpp"
+#include "fallwithie.hpp"
+#include "walkwithie.hpp"

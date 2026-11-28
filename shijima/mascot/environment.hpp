@@ -21,6 +21,7 @@
 #include <shijima/broadcast/manager.hpp>
 #include <shijima/math.hpp>
 #include <cmath>
+#include <functional>
 #include <random>
 
 namespace shijima {
@@ -103,7 +104,11 @@ public:
             return p.y >= ystart && p.y <= yend;
         }
         virtual bool is_on(math::vec2 p) const {
-            return std::fabs(p.x - x) < 1.0 && faces(p);
+            // Screen edges are pixel boundaries; an anchor at the last
+            // visible pixel can be exactly one coordinate unit from the
+            // exclusive edge. Include that edge pixel so Fall can transition
+            // to GrabWall instead of continuing to fall past the wall.
+            return std::fabs(p.x - x) <= 1.0 && faces(p);
         }
         vborder operator*(double rhs) {
             return { x * rhs, ystart * rhs, yend * rhs };
@@ -200,6 +205,8 @@ public:
     area screen;
     area work_area;
     darea active_ie;
+    // Platform callback used by window-interaction actions (implemented by the host app).
+    std::function<bool(double, double)> move_active_window;
     dvec2 cursor;
     bool allows_breeding = true;
     bool allows_hotspots = true;

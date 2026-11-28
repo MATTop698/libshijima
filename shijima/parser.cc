@@ -207,10 +207,10 @@ void parser::try_parse_animation(std::shared_ptr<action::base> &action,
         pair("SelfDestruct", action::selfdestruct),
         pair("Transform", action::transform),
 
-        //FIXME: Unimplemented types
-        pair("FallWithIE", action::fall),
-        pair("WalkWithIE", action::move),
-        pair("ThrowIE", action::animate)
+        // Window interaction is provided by the platform callback.
+        pair("FallWithIE", action::fallwithie),
+        pair("WalkWithIE", action::walkwithie),
+        pair("ThrowIE", action::throwie)
         #undef pair
     };
     if (animation_init.count(type) == 1) {
