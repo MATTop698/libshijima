@@ -198,10 +198,14 @@ void manager::pre_tick() {
 }
 
 void manager::post_tick() {
-    // A mascot can be considered grounded when its anchor is within the
-    // floor border's one-pixel tolerance. Snap that anchor to the exact
-    // floor coordinate so fractional movement does not leave it hovering.
-    if (state->env->floor.is_on(state->anchor)) {
+    // Snap grounded mascots to the exact floor coordinate so fractional
+    // movement does not leave them hovering. During wall-climb behaviors,
+    // ClimbWall advances in fractional subticks; snapping to the floor on
+    // every subtick can cancel that movement and trap the mascot at the corner.
+    const bool climbing = state->behavior != nullptr &&
+        (state->behavior->name.find("Climb") != std::string::npos ||
+         state->behavior->name.find("WalkAndGrabBottom") != std::string::npos);
+    if (state->env->floor.is_on(state->anchor) && !climbing) {
         state->anchor.y = state->env->floor.y;
     }
     if (state->next_subtick == 1 || state->env->subtick_count == 1) {
