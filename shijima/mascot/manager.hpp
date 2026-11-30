@@ -35,6 +35,7 @@ private:
     mascot::tick tick_ctx;
     std::shared_ptr<action::base> action;
     std::map<std::string, std::string> constants;
+    double anchor_y_before_tick = 0;
 public:
     behavior::list const& initial_behavior_list() {
         return behaviors.get_initial_list();

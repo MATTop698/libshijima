@@ -195,17 +195,18 @@ void manager::pre_tick() {
     else if (state->behavior == nullptr) {
         throw std::runtime_error("cannot determine first behavior on non-zero subtick");
     }
+    // Keep the position at the start of this subtick so floor correction
+    // cannot cancel a small upward movement during wall climbing.
+    anchor_y_before_tick = state->anchor.y;
 }
 
 void manager::post_tick() {
-    // Snap grounded mascots to the exact floor coordinate so fractional
-    // movement does not leave them hovering. During wall-climb behaviors,
-    // ClimbWall advances in fractional subticks; snapping to the floor on
-    // every subtick can cancel that movement and trap the mascot at the corner.
-    const bool climbing = state->behavior != nullptr &&
-        (state->behavior->name.find("Climb") != std::string::npos ||
-         state->behavior->name.find("WalkAndGrabBottom") != std::string::npos);
-    if (state->env->floor.is_on(state->anchor) && !climbing) {
+    // Snap grounded mascots to the exact floor coordinate when they are
+    // stationary or moving down. Do not snap after upward movement: with
+    // four interpolation subticks, each climb step can be less than one
+    // pixel and still be considered on the floor by the border tolerance.
+    const bool moved_upward = state->anchor.y < anchor_y_before_tick;
+    if (state->env->floor.is_on(state->anchor) && !moved_upward) {
         state->anchor.y = state->env->floor.y;
     }
     if (state->next_subtick == 1 || state->env->subtick_count == 1) {
