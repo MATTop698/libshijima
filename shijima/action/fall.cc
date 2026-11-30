@@ -17,6 +17,8 @@
 // 
 
 #include "fall.hpp"
+#include <algorithm>
+#include <cmath>
 
 namespace shijima {
 namespace action {
@@ -35,13 +37,19 @@ bool fall::subtick(int idx) {
     if (!animation::subtick(idx)) {
         return false;
     }
-    bool on_land = mascot->env->floor.is_on(mascot->anchor) ||
-        mascot->env->ceiling.is_on(mascot->anchor) ||
-        mascot->env->work_area.is_on(mascot->anchor);
+    // Match Shimeji-ee: falling stops on floors (when moving downward) or
+    // side walls, but never on the screen/work-area ceiling. This lets newly
+    // spawned mascots fall in from above while preserving wall grabbing.
+    bool on_land = (velocity.y >= 0 && mascot->env->floor.is_on(mascot->anchor)) ||
+        mascot->env->work_area.left_border().is_on(mascot->anchor) ||
+        mascot->env->work_area.right_border().is_on(mascot->anchor);
     if (elapsed() > 0) {
-        // Don't consider IE on the first tick
+        // Don't consider IE on the first tick; its side walls still stop falls.
         on_land = on_land ||
-            mascot->env->active_ie.is_on(mascot->anchor);
+            (velocity.y >= 0 && mascot->env->active_ie.top_border().is_on(mascot->anchor)) ||
+            (mascot->looking_right
+                ? mascot->env->active_ie.left_border().is_on(mascot->anchor)
+                : mascot->env->active_ie.right_border().is_on(mascot->anchor));
     }
     if (on_land) {
         return false;
@@ -63,44 +71,63 @@ bool fall::subtick(int idx) {
     vars.add_attr({{ "VelocityX", velocity.x }, { "VelocityY", velocity.y }});
 
     math::vec2 before = mascot->anchor;
+    math::vec2 target = before;
+    target.x += velocity.x / subtick_count;
+    target.y += velocity.y / subtick_count;
 
-    mascot->anchor.x += velocity.x / subtick_count;
-    mascot->anchor.y += velocity.y / subtick_count;
-    
-    if (mascot->anchor.x > mascot->env->work_area.right) {
-        mascot->anchor.x = mascot->env->work_area.right;
+    if (target.x > mascot->env->work_area.right) {
+        target.x = mascot->env->work_area.right;
     }
-    else if (mascot->anchor.x < mascot->env->work_area.left) {
-        mascot->anchor.x = mascot->env->work_area.left;
+    else if (target.x < mascot->env->work_area.left) {
+        target.x = mascot->env->work_area.left;
     }
-    if (mascot->anchor.y < mascot->env->ceiling.y) {
-        mascot->anchor.y = mascot->env->ceiling.y;
-    }
-    else if (mascot->anchor.y > mascot->env->floor.y) {
-        mascot->anchor.y = mascot->env->floor.y;
+    if (target.y > mascot->env->floor.y) {
+        target.y = mascot->env->floor.y;
     }
 
-    math::vec2 after = mascot->anchor;
-
-    #define AREA_STICK(area, axis, side, before_comp, after_comp) \
-            (mascot->env->area.visible() && \
-            mascot->env->area.side##_border().faces(after) && \
-            before.axis before_comp mascot->env->area.side && \
-            after.axis after_comp mascot->env->area.side) \
-        do { mascot->anchor.axis = mascot->env->area.side; } \
-        while (0)
-
-    #define IE_STICK(axis, side, before_comp, after_comp) \
-        AREA_STICK(active_ie, axis, side, before_comp, after_comp)
-    
-    if      IE_STICK(x, left, <=, >=);
-    else if IE_STICK(x, right, >=, <=);
-    else if IE_STICK(y, top, <=, >=);
-    else if IE_STICK(y, bottom, >=, <=);
-
-    #undef IE_STICK
-    #undef AREA_STICK
-    
+    // Sweep the movement segment, matching Shimeji-ee's intermediate
+    // collision checks so a fast throw cannot skip a window side.
+    const double dx = target.x - before.x;
+    const double dy = target.y - before.y;
+    const int steps = std::max(1, static_cast<int>(std::ceil(
+        std::max(std::abs(dx), std::abs(dy)))));
+    mascot->anchor = target;
+    if (mascot->env->active_ie.visible()) {
+        bool hit_side = false;
+        for (int i = 1; i <= steps; ++i) {
+            const double t = static_cast<double>(i) / steps;
+            math::vec2 point(before.x + dx * t, before.y + dy * t);
+            // Shimeji-ee's getWall(true) checks only the wall in front
+            // of the mascot: left edge while looking right, right edge
+            // while looking left. Do not grab the opposite edge when
+            // thrown from inside a window.
+            if (mascot->looking_right) {
+                if (mascot->env->active_ie.left_border().is_on(point)) {
+                    mascot->anchor = { mascot->env->active_ie.left, point.y };
+                    hit_side = true;
+                    break;
+                }
+            }
+            else {
+                if (mascot->env->active_ie.right_border().is_on(point)) {
+                    mascot->anchor = { mascot->env->active_ie.right, point.y };
+                    hit_side = true;
+                    break;
+                }
+            }
+        }
+        // Keep the existing top/bottom window-edge behavior unchanged.
+        if (!hit_side && before.y <= mascot->env->active_ie.top &&
+            target.y >= mascot->env->active_ie.top &&
+            mascot->env->active_ie.top_border().faces(target)) {
+            mascot->anchor.y = mascot->env->active_ie.top;
+        }
+        else if (!hit_side && before.y >= mascot->env->active_ie.bottom &&
+            target.y <= mascot->env->active_ie.bottom &&
+            mascot->env->active_ie.bottom_border().faces(target)) {
+            mascot->anchor.y = mascot->env->active_ie.bottom;
+        }
+    }
     return true;
 }
 
