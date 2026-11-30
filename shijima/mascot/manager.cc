@@ -198,6 +198,12 @@ void manager::pre_tick() {
 }
 
 void manager::post_tick() {
+    // A mascot can be considered grounded when its anchor is within the
+    // floor border's one-pixel tolerance. Snap that anchor to the exact
+    // floor coordinate so fractional movement does not leave it hovering.
+    if (state->env->floor.is_on(state->anchor)) {
+        state->anchor.y = state->env->floor.y;
+    }
     if (state->next_subtick == 1 || state->env->subtick_count == 1) {
         // completed subtick 0
         state->was_on_ie = state->env->active_ie.is_on(state->anchor) &&
