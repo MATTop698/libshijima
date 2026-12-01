@@ -110,6 +110,10 @@ void manager::detach_from_borders() {
     }
 }
 
+bool manager::click_hotspot(math::vec2 cursor) {
+    return action != nullptr && action->click_hotspot(cursor);
+}
+
 void manager::next_behavior(std::string const& name) {
     // Only for public use
     tick_ctx.reset();

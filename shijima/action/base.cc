@@ -30,6 +30,10 @@ bool base::requests_broadcast() {
     return false;
 }
 
+bool base::click_hotspot(math::vec2) {
+    return false;
+}
+
 bool base::requests_interpolation() {
     return true;
 }

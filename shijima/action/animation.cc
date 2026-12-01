@@ -23,6 +23,37 @@
 namespace shijima {
 namespace action {
 
+bool animation::click_hotspot(math::vec2 cursor) {
+    if (!mascot->env->allows_hotspots) return false;
+
+    // Use the exact same cursor-to-sprite coordinate conversion as the
+    // normal Dragged action path. The widget's image rectangle includes
+    // asset offsets and clipping, so its local pixel coordinates are not
+    // interchangeable with Shimeji hotspot coordinates.
+    math::vec2 topleft;
+    if (mascot->looking_right) {
+        // Keep consistent with handle_dragging()'s Shimeji coordinate space.
+        topleft = mascot->anchor - math::vec2 {
+            128 - mascot->active_frame.anchor.x,
+            mascot->active_frame.anchor.y };
+    }
+    else {
+        topleft = mascot->anchor - mascot->active_frame.anchor;
+    }
+    math::vec2 cursor_rel = cursor - topleft;
+    auto hotspot = get_animation()->hotspot_at(cursor_rel);
+    if (!hotspot.valid()) return false;
+
+    if (hotspot.get_behavior().empty()) {
+        start_time = mascot->time;
+    }
+    else {
+        mascot->queued_behavior = hotspot.get_behavior();
+        mascot->dragging = false;
+    }
+    return true;
+}
+
 bool animation::requests_broadcast() {
     return true;
 }

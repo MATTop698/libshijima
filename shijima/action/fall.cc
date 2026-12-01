@@ -37,10 +37,16 @@ bool fall::subtick(int idx) {
     if (!animation::subtick(idx)) {
         return false;
     }
-    // Match Shimeji-ee: falling stops on floors (when moving downward) or
-    // side walls, but never on the screen/work-area ceiling. This lets newly
-    // spawned mascots fall in from above while preserving wall grabbing.
+    // Let a newly spawned mascot pass through the ceiling while falling in.
+    // Once its anchor has entered the visible screen, the ceiling becomes a
+    // real surface: an upward throw must stop there so HoldOntoCeiling can run.
+    if (!mascot->has_entered_screen &&
+        mascot->anchor.y >= mascot->env->screen.top) {
+        mascot->has_entered_screen = true;
+    }
     bool on_land = (velocity.y >= 0 && mascot->env->floor.is_on(mascot->anchor)) ||
+        (mascot->has_entered_screen && velocity.y <= 0 &&
+            mascot->env->ceiling.is_on(mascot->anchor)) ||
         mascot->env->work_area.left_border().is_on(mascot->anchor) ||
         mascot->env->work_area.right_border().is_on(mascot->anchor);
     if (elapsed() > 0) {
@@ -83,6 +89,14 @@ bool fall::subtick(int idx) {
     }
     if (target.y > mascot->env->floor.y) {
         target.y = mascot->env->floor.y;
+    }
+    // Sweep the ceiling too, so a fast upward throw cannot skip over it.
+    // The initial spawn is moving downward and deliberately passes through.
+    const auto &ceiling = mascot->env->ceiling;
+    if (mascot->has_entered_screen && velocity.y < 0 &&
+        before.y >= ceiling.y && target.y <= ceiling.y &&
+        ceiling.faces(target)) {
+        target.y = ceiling.y;
     }
 
     // Sweep the movement segment, matching Shimeji-ee's intermediate

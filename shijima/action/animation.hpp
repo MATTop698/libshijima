@@ -40,6 +40,7 @@ protected:
     virtual bool handle_dragging();
 public:
     virtual bool requests_broadcast() override;
+    virtual bool click_hotspot(math::vec2 cursor) override;
     std::vector<std::shared_ptr<shijima::animation>> animations;
     virtual void init(mascot::tick &ctx) override;
     virtual bool tick() override;

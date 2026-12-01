@@ -84,12 +84,6 @@ bool parser::parse_hotspot(xml_node<> *node, shijima::hotspot &hotspot) {
     if (attr.count("Behavior")) {
         behavior = attr.at("Behavior");
     }
-    if (behavior == "") {
-        #ifdef SHIJIMA_LOGGING_ENABLED
-            log(SHIJIMA_LOG_WARNINGS, "warning: hotspot without behavior");
-        #endif
-        return false;
-    }
     hotspot = { shape, origin, size, behavior };
     return true;
 }

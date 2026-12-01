@@ -58,6 +58,8 @@ public:
     bool looking_right;
     bool dragging;
     bool was_on_ie;
+    // Becomes true after the mascot has entered the visible screen from spawn.
+    bool has_entered_screen = false;
     bool dead;
     long time;
     bool can_breed = true;
